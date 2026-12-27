@@ -3390,6 +3390,15 @@ def infer_freq(data):
         # Older pandas interprets numeric row labels as nanosecond timestamps.
         if data.index.inferred_type in ("integer", "floating", "mixed-integer-float"):
             return None
+        if isinstance(data.index, pd.PeriodIndex):
+            # pandas.infer_freq rejects periods. Their unit alone cannot rule out missing bars.
+            index = data.index
+            if len(index) < 3 or index.hasnans:
+                return None
+            steps = np.diff(index.asi8)
+            if np.all(steps == index.freq.n) or np.all(steps == -index.freq.n):
+                return index.freqstr
+            return None
         return _infer_freq_str(data.index)
     except (AttributeError, TypeError, ValueError):
         return None

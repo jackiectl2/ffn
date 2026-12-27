@@ -55,6 +55,21 @@ def test_regular_frequency_still_annualizes(metric, returns, freq, periods):
     assert np.allclose(metric(returns), metric(returns, nperiods=periods))
 
 
+@pytest.mark.parametrize("freq, periods", [("M", 12), ("Q-MAR", 4), ("2M", 6)])
+def test_period_returns_annualize_at_their_declared_cadence(metric, returns, freq, periods):
+    returns.index = pd.period_range("2024-01", periods=len(returns), freq=freq)
+
+    assert np.allclose(metric(returns), metric(returns, nperiods=periods))
+    assert ffn.infer_nperiods(returns.iloc[::-1]) == periods
+
+
+@pytest.mark.parametrize("positions", [[0, 1, 3, 4], [0, 1, 1, 2], [0, 1, 2, 1]])
+def test_period_labels_do_not_imply_regular_observations(returns, positions):
+    returns.index = pd.period_range("2024-01", periods=5, freq="M").take(positions)
+
+    assert ffn.infer_nperiods(returns) is None
+
+
 def test_declared_business_calendar_annualizes_ratios(metric, returns):
     calendar = pd.offsets.CustomBusinessDay(holidays=["2024-01-15"])
     returns.index = pd.date_range("2024-01-10", periods=len(returns), freq=calendar)
